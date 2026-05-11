@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Striver A2Z Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0d0f;
+    --surface: #141416;
+    --surface2: #1c1c1f;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0f0f0;
+    --muted: #888;
+    --accent: #00e5a0;
+    --accent2: #00b880;
+    --danger: #ff5c5c;
+    --info: #4d9fff;
+    --gold: #ffc844;
+    --silver: #b0b8c8;
+    --bronze: #d4845a;
+    --font: 'Space Grotesk', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* Grid bg */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap { max-width: 720px; margin: 0 auto; padding: 2rem 1.25rem 4rem; position: relative; z-index: 1; }
+
+  header { margin-bottom: 2rem; }
+  .logo { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .logo-icon { width: 36px; height: 36px; background: var(--accent); border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .logo-icon svg { width: 20px; height: 20px; fill: #000; }
+  header h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.3px; }
+  header p { font-size: 13px; color: var(--muted); margin-top: 3px; font-family: var(--mono); }
+
+  .tabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 4px; margin-bottom: 1.5rem; }
+  .tab { flex: 1; padding: 8px; font-size: 13px; font-family: var(--font); cursor: pointer; border: none; background: none; color: var(--muted); border-radius: 9px; transition: all 0.15s; font-weight: 500; }
+  .tab.active { background: var(--surface2); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
+  .tab:hover:not(.active) { color: var(--text); }
+
+  .msg { font-size: 13px; padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; font-family: var(--mono); }
+  .msg.success { background: rgba(0,229,160,0.1); color: var(--accent); border: 1px solid rgba(0,229,160,0.2); }
+  .msg.error { background: rgba(255,92,92,0.1); color: var(--danger); border: 1px solid rgba(255,92,92,0.2); }
+  .msg.info { background: rgba(77,159,255,0.1); color: var(--info); border: 1px solid rgba(77,159,255,0.15); }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.25rem; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; text-align: center; }
+  .stat-val { font-size: 26px; font-weight: 600; color: var(--text); font-family: var(--mono); }
+  .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 3px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin-bottom: 1rem; }
+  .card-pad { padding: 1.25rem; }
+
+  .lb-row { display: flex; align-items: center; gap: 12px; padding: 12px 1.25rem; border-bottom: 1px solid var(--border); transition: background 0.15s; }
+  .lb-row:last-child { border-bottom: none; }
+  .lb-row:hover { background: var(--surface2); }
+  .rank-badge { font-size: 16px; min-width: 28px; text-align: center; }
+  .avatar { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; flex-shrink: 0; font-family: var(--mono); }
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-size: 14px; font-weight: 600; }
+  .user-sub { font-size: 12px; color: var(--muted); margin-top: 2px; font-family: var(--mono); }
+  .bar-wrap { width: 110px; flex-shrink: 0; }
+  .bar { height: 5px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; margin-bottom: 4px; }
+  .bar-fill { height: 100%; border-radius: 99px; background: var(--accent); transition: width 0.5s ease; }
+  .bar-label { font-size: 11px; color: var(--muted); text-align: right; font-family: var(--mono); }
+
+  select, input[type=text], input[type=number] {
+    width: 100%; padding: 9px 12px; font-size: 13px; font-family: var(--font);
+    border: 1px solid var(--border2); border-radius: 10px;
+    background: var(--surface2); color: var(--text); outline: none;
+    transition: border 0.15s;
+  }
+  select:focus, input:focus { border-color: var(--accent); }
+
+  .btn { padding: 9px 18px; font-size: 13px; font-family: var(--font); font-weight: 500; border: 1px solid var(--border2); border-radius: 10px; cursor: pointer; background: var(--surface2); color: var(--text); transition: all 0.15s; }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.primary { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 600; }
+  .btn.primary:hover { background: var(--accent2); border-color: var(--accent2); }
+  .btn:active { transform: scale(0.97); }
+
+  .row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .row input { flex: 1; margin-bottom: 0; }
+
+  .topic-section { border-bottom: 1px solid var(--border); }
+  .topic-section:last-child { border-bottom: none; }
+  .topic-header { display: flex; align-items: center; justify-content: space-between; padding: 11px 1.25rem; cursor: pointer; transition: background 0.15s; }
+  .topic-header:hover { background: var(--surface2); }
+  .topic-name { font-size: 13px; font-weight: 500; }
+  .topic-right { display: flex; align-items: center; gap: 10px; }
+  .topic-meta { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+  .chevron { color: var(--muted); font-size: 12px; transition: transform 0.2s; }
+  .topic-body { display: none; padding: 12px 1.25rem; background: var(--surface2); }
+  .topic-body.open { display: block; }
+  .topic-header.open .chevron { transform: rotate(180deg); }
+  .field-row { display: flex; align-items: center; gap: 10px; }
+  .field-row label { font-size: 13px; color: var(--muted); flex: 1; }
+  .field-row input[type=number] { width: 80px; }
+  .field-row span { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+
+  .empty { text-align: center; padding: 3rem 1rem; color: var(--muted); font-size: 14px; }
+  .loading { text-align: center; padding: 2rem; color: var(--muted); font-size: 13px; font-family: var(--mono); }
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.1); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.6s linear infinite; margin-right: 8px; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .save-bar { position: sticky; bottom: 1.5rem; display: flex; justify-content: flex-end; padding-top: 14px; }
+  .hint { font-size: 12px; color: var(--muted); margin-bottom: 12px; font-family: var(--mono); }
+
+  @media (max-width: 500px) {
+    .stat-grid { grid-template-columns: repeat(3,1fr); }
+    .bar-wrap { width: 80px; }
+    .tab { font-size: 12px; padding: 7px 4px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M8 6l4-4 4 4M8 18l4 4 4-4M4 12h16"/></svg>
+      </div>
+      <h1>Striver A2Z Tracker</h1>
+    </div>
+    <p>// friend group DSA leaderboard</p>
+  </header>
+
+  <div id="msg-area"></div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('lb')">🏆 Leaderboard</button>
+    <button class="tab" onclick="switchTab('update')">✏️ Update</button>
+    <button class="tab" onclick="switchTab('add')">➕ Add Member</button>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div id="tab-lb">
+    <div id="lb-loading" class="loading"><span class="spinner"></span>fetching data...</div>
+    <div id="lb-content" style="display:none"></div>
+  </div>
+
+  <!-- UPDATE -->
+  <div id="tab-update" style="display:none">
+    <p class="hint">Select your name → expand a topic → enter solved count → save.</p>
+    <select id="upd-user" onchange="loadUserTopics()" style="margin-bottom:12px">
+      <option value="">— select your name —</option>
+    </select>
+    <div id="upd-sections" class="card"></div>
+    <div id="upd-save" class="save-bar" style="display:none">
+      <button class="btn primary" onclick="saveProgress()">💾 Save progress</button>
+    </div>
+  </div>
+
+  <!-- ADD MEMBER -->
+  <div id="tab-add" style="display:none">
+    <div class="card card-pad">
+      <p class="hint">Add a new member to the leaderboard.</p>
+      <div class="row">
+        <input type="text" id="new-name" placeholder="Enter name..." />
+        <button class="btn primary" onclick="addUser()">Add</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = "https://script.google.com/macros/s/AKfycbyf0lVdLC4IgEBqh23IkR_6RCPChmTcE2rYoRZ_4awr9p5g0JaExoJ56upBsjCPIZvANw/exec";
+const TOTAL = 474;
+const TOPIC_MAX = {"Step 1: Learn the basics":54,"Sorting Techniques":7,"Arrays":40,"Binary Search":32,"Strings (Basic & Medium)":15,"Linked List":31,"Recursion":25,"Bit Manipulation":18,"Stack & Queues":30,"Sliding Window & Two Pointer":12,"Heaps":17,"Greedy Algorithms":15,"Binary Trees":38,"Binary Search Trees":16,"Graphs":53,"Dynamic Programming":55,"Tries":7,"Advanced Strings":9};
+const AVATARS = [
+  {bg:"#0f3d2e",fg:"#00e5a0"},{bg:"#0d2a45",fg:"#4d9fff"},
+  {bg:"#3a1a2e",fg:"#e87dbd"},{bg:"#3a2800",fg:"#ffc844"},
+  {bg:"#1e1550",fg:"#9b8fff"},{bg:"#3a1500",fg:"#ff8c5a"},
+  {bg:"#1a3000",fg:"#7ed957"}
+];
+const RANKS = ["🥇","🥈","🥉"];
+
+let allData = null;
+let pending = {};
+
+function showMsg(txt, type="info") {
+  const el = document.getElementById("msg-area");
+  el.innerHTML = `<div class="msg ${type}">${txt}</div>`;
+  setTimeout(() => el.innerHTML = "", 3000);
+}
+
+function switchTab(name) {
+  ["lb","update","add"].forEach(t => {
+    document.getElementById("tab-"+t).style.display = t===name?"":"none";
+  });
+  document.querySelectorAll(".tab").forEach((el,i)=>{
+    el.classList.toggle("active", ["lb","update","add"][i]===name);
+  });
+  if(name==="lb") fetchData();
+}
+
+async function fetchData() {
+  document.getElementById("lb-loading").style.display = "";
+  document.getElementById("lb-content").style.display = "none";
+  try {
+    const res = await fetch(API+"?action=getAll");
+    allData = await res.json();
+    renderLB();
+    populateSelect();
+  } catch(e) {
+    document.getElementById("lb-loading").innerHTML = '<span style="color:#ff5c5c">Could not connect to API. Check your deployment.</span>';
+  }
+}
+
+function totalSolved(u) {
+  return Object.values(u.progress).reduce((a,b)=>a+(+b||0),0);
+}
+
+function renderLB() {
+  const users = [...(allData.users||[])].sort((a,b)=>totalSolved(b)-totalSolved(a));
+  const el = document.getElementById("lb-content");
+  if(!users.length) { el.innerHTML = '<div class="empty">No members yet. Add one!</div>'; }
+  else {
+    const total_solved = users.reduce((a,u)=>a+totalSolved(u),0);
+    let h = `<div class="stat-grid">
+      <div class="stat-card"><div class="stat-val">${users.length}</div><div class="stat-lbl">Members</div></div>
+      <div class="stat-card"><div class="stat-val">${total_solved}</div><div class="stat-lbl">Total solved</div></div>
+      <div class="stat-card"><div class="stat-val">${Math.round(total_solved/users.length)}</div><div class="stat-lbl">Avg solved</div></div>
+    </div><div class="card">`;
+    users.forEach((u,i)=>{
+      const s = totalSolved(u);
+      const pct = Math.round((s/TOTAL)*100);
+      const av = AVATARS[i%AVATARS.length];
+      const initials = u.name.trim().split(/\s+/).map(w=>w[0]).join("").toUpperCase().slice(0,2);
+      const rank = RANKS[i] || `#${i+1}`;
+      h += `<div class="lb-row">
+        <div class="rank-badge">${rank}</div>
+        <div class="avatar" style="background:${av.bg};color:${av.fg}">${initials}</div>
+        <div class="user-info">
+          <div class="user-name">${u.name}</div>
+          <div class="user-sub">${pct}% done · ${s}/${TOTAL}</div>
+        </div>
+        <div class="bar-wrap">
+          <div class="bar"><div class="bar-fill" style="width:${pct}%"></div></div>
+          <div class="bar-label">${s}/${TOTAL}</div>
+        </div>
+      </div>`;
+    });
+    h += '</div>';
+    el.innerHTML = h;
+  }
+  document.getElementById("lb-loading").style.display = "none";
+  el.style.display = "";
+}
+
+function populateSelect() {
+  const sel = document.getElementById("upd-user");
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— select your name —</option>';
+  (allData.users||[]).forEach(u=>{
+    sel.innerHTML += `<option value="${u.name}" ${u.name===cur?"selected":""}>${u.name}</option>`;
+  });
+}
+
+function loadUserTopics() {
+  const name = document.getElementById("upd-user").value;
+  const sec = document.getElementById("upd-sections");
+  const sav = document.getElementById("upd-save");
+  pending = {};
+  if(!name) { sec.innerHTML=""; sav.style.display="none"; return; }
+  const user = allData.users.find(u=>u.name===name);
+  if(!user) return;
+  const topics = allData.topics || Object.keys(TOPIC_MAX);
+  let h = "";
+  topics.forEach(topic=>{
+    const max = TOPIC_MAX[topic]||0;
+    const solved = +(user.progress[topic]||0);
+    const pct = max ? Math.round((solved/max)*100) : 0;
+    h += `<div class="topic-section">
+      <div class="topic-header" onclick="toggleTopic(this)">
+        <span class="topic-name">${topic}</span>
+        <div class="topic-right">
+          <span class="topic-meta">${solved}/${max}</span>
+          <span class="chevron">▼</span>
+        </div>
+      </div>
+      <div class="topic-body">
+        <div class="field-row">
+          <label>Problems solved</label>
+          <input type="number" min="0" max="${max}" value="${solved}" onchange="pending['${topic}']=+this.value" />
+          <span>/ ${max}</span>
+        </div>
+      </div>
+    </div>`;
+  });
+  sec.innerHTML = h;
+  sav.style.display = "";
+}
+
+function toggleTopic(el) {
+  el.classList.toggle("open");
+  el.nextElementSibling.classList.toggle("open");
+}
+
+async function saveProgress() {
+  const name = document.getElementById("upd-user").value;
+  if(!name) return;
+  if(!Object.keys(pending).length) { showMsg("No changes to save.","info"); return; }
+  showMsg("Saving...","info");
+  try {
+    for(const [topic, solved] of Object.entries(pending)) {
+      await fetch(API, {method:"POST", body: JSON.stringify({action:"updateProgress", name, topic, solved})});
+    }
+    showMsg("✓ Progress saved!","success");
+    pending = {};
+    await fetchData();
+    loadUserTopics();
+  } catch(e) { showMsg("Save failed. Try again.","error"); }
+}
+
+async function addUser() {
+  const name = document.getElementById("new-name").value.trim();
+  if(!name) return;
+  showMsg("Adding...","info");
+  try {
+    const res = await fetch(API, {method:"POST", body: JSON.stringify({action:"addUser", name})});
+    const d = await res.json();
+    if(d.success) {
+      showMsg(`✓ ${name} added!`, "success");
+      document.getElementById("new-name").value = "";
+      await fetchData();
+    } else showMsg(d.error||"Failed","error");
+  } catch(e) { showMsg("Failed. Try again.","error"); }
+}
+
+fetchData();
+</script>
+</body>
+</html>
